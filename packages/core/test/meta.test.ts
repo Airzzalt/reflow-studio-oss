@@ -10,6 +10,13 @@ const request = makeRequest({ model: model.id, duration: 6, aspect_ratio: "9:16"
 const ref = { provider: "meta", providerJobId: "video_123", endpoint: binding.endpoint } as const;
 
 describe("Meta Muse", () => {
+  it("keeps the model and trace ID on a rejected submission without retrying", async () => {
+    const ff = createFakeFetch(() => jsonResponse({ error: { code: "model_not_found" } }, 404, { "x-request-id": "trace_42" }));
+    await expect(new MetaProvider({ apiKey: "fixture", fetch: ff.fetch }).submit({ model, binding, request, medias: [] }))
+      .rejects.toMatchObject({ submissionOutcome: "rejected", message: expect.stringContaining("muse-video-2.0, model_not_found, trace_42") });
+    expect(ff.calls).toHaveLength(1);
+  });
+
   it("maps mixed references in order and keeps credentials out of the job", async () => {
     const ff = createFakeFetch(() => jsonResponse({ id: ref.providerJobId }));
     const provider = new MetaProvider({ apiKey: "private-key", fetch: ff.fetch });

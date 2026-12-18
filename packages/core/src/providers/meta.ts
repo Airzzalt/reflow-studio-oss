@@ -46,7 +46,9 @@ export class MetaProvider implements ProviderAdapter {
     if (!response.ok) {
       if (isAmbiguousSubmitStatus(response.status)) throw ambiguousSubmit("provider_unavailable", "Meta may have accepted this job", { status: response.status });
       const message = response.json?.error?.message ?? "Video request rejected";
-      throw new StudioError("provider_error", "Meta HTTP " + response.status + ": " + message, { status: response.status, submissionOutcome: "rejected" });
+      const trace = response.headers.get("x-request-id") ?? response.headers.get("x-fb-trace-id");
+      const context = [endpoint, response.json?.error?.code, trace].filter((s) => s && /^[a-zA-Z0-9._:-]{1,128}$/.test(s)).join(", ");
+      throw new StudioError("provider_error", "Meta HTTP " + response.status + " (" + context + "): " + message, { status: response.status, submissionOutcome: "rejected" });
     }
     const id = response.json?.id;
     if (!validId(id)) throw ambiguousSubmit("provider_error", "Meta returned no valid job ID. The job may still run.");

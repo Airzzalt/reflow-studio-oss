@@ -204,6 +204,13 @@ async function probe(url: string, init: RequestInit): Promise<ProbeResult> {
   try {
     const res = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000), cache: "no-store" });
     if (res.ok) {
+      if (url === "https://api.meta.ai/v1/models") {
+        const body = (await res.json().catch(() => null)) as { data?: Array<{ id?: string }> } | null;
+        if (!Array.isArray(body?.data)) return { ok: false, error: "Meta returned an unreadable model list. Retry the test." };
+        if (!body.data.some((model) => model?.id === "muse-video-2.0")) {
+          return { ok: false, error: "Meta accepted the key but did not list muse-video-2.0 for this deployment. Check the Meta project and key." };
+        }
+      }
       // Kie returns 200 with a body code for auth failures.
       if (url.includes("kie.ai")) {
         const body = (await res.json().catch(() => null)) as { code?: number; msg?: string } | null;
@@ -225,7 +232,7 @@ export async function testProvider(provider: KeyProvider, key: string): Promise<
     case "kie":
       return probe("https://api.kie.ai/api/v1/chat/credit", { headers: { authorization: `Bearer ${key}` } });
     case "meta":
-      return probe("https://api.meta.ai/v1/videos", { redirect: "error", headers: { authorization: "Bearer " + key } });
+      return probe("https://api.meta.ai/v1/models", { redirect: "error", headers: { authorization: "Bearer " + key } });
     case "higgsfield": {
       const split = key.indexOf(":");
       if (split <= 0 || split === key.length - 1) return { ok: false, error: "Paste Higgsfield API credentials as KEY_ID:KEY_SECRET." };
