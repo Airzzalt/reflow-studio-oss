@@ -12,19 +12,20 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
  * remain a fallback so a deployment can also be configured without the UI.
  */
 
-export type KeyProvider = Extract<ProviderId, "fal" | "kie" | "higgsfield">;
+export type KeyProvider = Extract<ProviderId, "fal" | "kie" | "higgsfield" | "meta">;
 
 export interface KeyProviderInfo {
   id: KeyProvider;
   label: string;
   help: string;
   helpUrl: string;
-  envVar: "FAL_KEY" | "KIE_API_KEY" | "HIGGSFIELD_API_CREDENTIAL";
+  envVar: "FAL_KEY" | "KIE_API_KEY" | "HIGGSFIELD_API_CREDENTIAL" | "META_API_KEY";
 }
 
 export const KEY_PROVIDERS: readonly KeyProviderInfo[] = [
   { id: "fal", label: "fal.ai", help: "Create a key under Dashboard → Keys. Used with `Authorization: Key …`.", helpUrl: "https://fal.ai/dashboard/keys", envVar: "FAL_KEY" },
   { id: "kie", label: "Kie.ai", help: "Copy the API key from your Kie.ai account (API Key page). Credits are prepaid.", helpUrl: "https://kie.ai/api-key", envVar: "KIE_API_KEY" },
+  { id: "meta", label: "Meta", help: "Use your Meta Model API key for Muse Video 2.", helpUrl: "https://dev.meta.ai/", envVar: "META_API_KEY" },
   { id: "higgsfield", label: "Higgsfield API", help: "Use the separate API account. Paste key ID and secret together as ID:SECRET. This uses the API dollar balance, not plan credits.", helpUrl: "https://console.higgsfield.ai", envVar: "HIGGSFIELD_API_CREDENTIAL" },
 ];
 
@@ -158,7 +159,7 @@ export async function removeProviderKey(workspaceId: string, provider: KeyProvid
  */
 export async function resolveProviderSecrets(workspaceId: string): Promise<Record<KeyProvider, string | undefined>> {
   const e = env();
-  const out: Record<KeyProvider, string | undefined> = { fal: e.FAL_KEY, kie: e.KIE_API_KEY, higgsfield: e.HIGGSFIELD_API_CREDENTIAL };
+  const out: Record<KeyProvider, string | undefined> = { fal: e.FAL_KEY, kie: e.KIE_API_KEY, meta: e.META_API_KEY, higgsfield: e.HIGGSFIELD_API_CREDENTIAL };
   const { data } = await supabaseAdmin().from("provider_keys").select("provider, ciphertext, iv, status").eq("workspace_id", workspaceId);
   if (!data?.length) return out;
   let master: Uint8Array | undefined;
@@ -183,7 +184,7 @@ export async function resolveProviderSecrets(workspaceId: string): Promise<Recor
 export async function getProviderPreference(workspaceId: string): Promise<ProviderPreference> {
   const { data } = await supabaseAdmin().from("workspaces").select("settings").eq("id", workspaceId).maybeSingle();
   const value = (data?.settings as { provider_preference?: string } | null)?.provider_preference;
-  return value === "fal" || value === "kie" || value === "higgsfield" ? value : "cheapest";
+  return value === "fal" || value === "kie" || value === "higgsfield" || value === "meta" ? value : "cheapest";
 }
 
 export async function setProviderPreference(workspaceId: string, preference: ProviderPreference): Promise<void> {
@@ -223,6 +224,8 @@ export async function testProvider(provider: KeyProvider, key: string): Promise<
       return probe("https://api.fal.ai/v1/models?limit=1", { headers: { authorization: `Key ${key}` } });
     case "kie":
       return probe("https://api.kie.ai/api/v1/chat/credit", { headers: { authorization: `Bearer ${key}` } });
+    case "meta":
+      return probe("https://api.meta.ai/v1/videos", { redirect: "error", headers: { authorization: "Bearer " + key } });
     case "higgsfield": {
       const split = key.indexOf(":");
       if (split <= 0 || split === key.length - 1) return { ok: false, error: "Paste Higgsfield API credentials as KEY_ID:KEY_SECRET." };

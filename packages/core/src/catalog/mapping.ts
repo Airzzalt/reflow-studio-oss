@@ -221,7 +221,11 @@ function writeBody(effective: EffectiveRequest, medias: ResolvedMedia[]): Record
       if (!field) continue;
       const items = byRole.get(role);
       if (!items || items.length === 0) continue;
-      if (field.endsWith("[]")) {
+      const nested = field.split("[].");
+      if (nested.length === 2 && nested[0] && nested[1]) {
+        const key = nested[1];
+        setPath(body, nested[0], items.map((m) => ({ [key]: m.url })));
+      } else if (field.endsWith("[]")) {
         setPath(body, field, items.map((m) => m.url));
       } else {
         const first = items[0];

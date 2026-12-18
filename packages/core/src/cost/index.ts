@@ -40,6 +40,7 @@ export function estimateCost(model: ModelDefinition, binding: ProviderBinding, r
   let quantity: number;
   let explanation: string;
   let usd: number | undefined;
+  let upperBound = false;
   switch (pricing.unit) {
     case "image":
     case "generation":
@@ -62,8 +63,15 @@ export function estimateCost(model: ModelDefinition, binding: ProviderBinding, r
     }
     case "second": {
       const seconds = effective.duration ?? model.default_duration ?? model.durations?.[0] ?? model.duration_range?.min ?? 5;
+      const extra = pricing.input_video_max_seconds && effective.medias.some((m) => m.role === "video" || m.role === "video_references")
+        ? pricing.input_video_max_seconds : 0;
       quantity = seconds * count * scale;
+      if (extra) {
+        usd = round(unitPrice * (quantity + extra * count * scale));
+        upperBound = true;
+      }
       explanation = `${count} × ${seconds}s × $${unitPrice.toFixed(4)} per second`;
+      if (extra) explanation += " + up to " + extra + "s input video at the same rate (maximum estimate)";
       break;
     }
     case "minute": {
@@ -91,7 +99,7 @@ export function estimateCost(model: ModelDefinition, binding: ProviderBinding, r
     quantity,
     unitPriceUsd: unitPrice,
     breakdown: `${explanation} = $${usd.toFixed(4)}${notes ? ` (${notes})` : ""}`,
-    verified: (pricing.verified ?? false) && !pricing.input_dependent,
+    verified: (pricing.verified ?? false) && !pricing.input_dependent && !upperBound,
     provider: binding.provider,
     endpoint: binding.endpoint,
     ...(adjustments.length > 0 ? { adjustments } : {}),

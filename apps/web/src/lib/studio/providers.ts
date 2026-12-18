@@ -3,6 +3,7 @@ import {
   createMockProvider,
   DEFAULT_PROVIDER_PREFERENCE,
   FalProvider,
+  MetaProvider,
   HiggsfieldProvider,
   isPaidProviderId,
   isProviderId,
@@ -45,9 +46,9 @@ export function getRegistry(): ModelRegistry {
   return registry;
 }
 
-function buildRouter(secrets: { fal?: string; kie?: string; higgsfield?: string }, preference: ProviderPreference | undefined): ProviderRouter {
+function buildRouter(secrets: { fal?: string; kie?: string; meta?: string; higgsfield?: string }, preference: ProviderPreference | undefined): ProviderRouter {
   const e = env();
-  const providers: ProviderAdapter[] = [new FalProvider({ apiKey: secrets.fal }), new KieProvider({ apiKey: secrets.kie, webhookSecret: e.KIE_WEBHOOK_SECRET }), new HiggsfieldProvider({ credential: secrets.higgsfield })];
+  const providers: ProviderAdapter[] = [new FalProvider({ apiKey: secrets.fal }), new KieProvider({ apiKey: secrets.kie, webhookSecret: e.KIE_WEBHOOK_SECRET }), new MetaProvider({ apiKey: secrets.meta }), new HiggsfieldProvider({ credential: secrets.higgsfield })];
   if (e.ENABLE_MOCK_PROVIDER || process.env.NODE_ENV === "test") providers.push(getMockProvider());
   const configured = e.PROVIDER_PREFERENCE?.split(",").map((p) => p.trim()).filter(isProviderId);
   const envPreference: ProviderId[] = configured?.length ? configured : [...DEFAULT_PROVIDER_PREFERENCE];
@@ -65,7 +66,7 @@ function buildRouter(secrets: { fal?: string; kie?: string; higgsfield?: string 
 export function getEnvRouter(): ProviderRouter {
   if (!envRouterCache) {
     const e = env();
-    envRouterCache = buildRouter({ fal: e.FAL_KEY, kie: e.KIE_API_KEY, higgsfield: e.HIGGSFIELD_API_CREDENTIAL }, e.PROVIDER_STRATEGY === "cheapest" ? "cheapest" : undefined);
+    envRouterCache = buildRouter({ fal: e.FAL_KEY, kie: e.KIE_API_KEY, meta: e.META_API_KEY, higgsfield: e.HIGGSFIELD_API_CREDENTIAL }, e.PROVIDER_STRATEGY === "cheapest" ? "cheapest" : undefined);
   }
   return envRouterCache;
 }

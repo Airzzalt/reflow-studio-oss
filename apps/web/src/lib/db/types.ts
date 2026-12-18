@@ -9,7 +9,7 @@ export type JobState = "pending" | "queued" | "running" | "succeeded" | "failed"
 export type MediaKind = "image" | "video" | "audio" | "model" | "file";
 export type MediaOrigin = "upload" | "import" | "generated" | "derived";
 export type MediaStatus = "pending" | "ready" | "failed";
-export type ProviderId = "fal" | "kie" | "higgsfield" | "mock";
+export type ProviderId = "fal" | "kie" | "higgsfield" | "meta" | "mock";
 export type LedgerEntryType = "reservation" | "settlement" | "release" | "adjustment" | "topup";
 
 export type WorkspaceRow = {

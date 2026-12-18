@@ -36,6 +36,7 @@ const schema = z.object({
   RECONCILE_SECRET: secret("RECONCILE_SECRET", LEGACY_SECRET_MIN_LENGTH).optional(),
   FAL_KEY: z.string().optional(),
   KIE_API_KEY: z.string().optional(),
+  META_API_KEY: z.string().optional(),
   HIGGSFIELD_API_CREDENTIAL: z.string().optional(),
   KIE_WEBHOOK_SECRET: z.string().optional(),
   /** Enable the in-memory mock provider (local development without provider keys). */

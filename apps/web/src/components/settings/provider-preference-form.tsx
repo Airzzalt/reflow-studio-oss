@@ -11,6 +11,7 @@ const OPTIONS: Array<{ id: ProviderPreference; label: string; description: strin
   { id: "cheapest", label: "Cheapest estimate", description: "Compare request price estimates. Higgsfield uses an account quote when available, otherwise a labeled catalog estimate. Cashback is excluded." },
   { id: "fal", label: "Prefer fal.ai", description: "Use fal.ai first when it supports the request; other configured providers are fallbacks." },
   { id: "kie", label: "Prefer Kie.ai", description: "Use Kie.ai first when it supports the request; other configured providers are fallbacks." },
+  { id: "meta", label: "Prefer Meta", description: "Use the Meta Model API first when supported." },
   { id: "higgsfield", label: "Prefer Higgsfield API", description: "Use the separate Higgsfield API balance first when it supports the request." },
 ];
 

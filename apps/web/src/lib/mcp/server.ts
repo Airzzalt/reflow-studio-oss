@@ -53,7 +53,7 @@ async function run(fn: () => Promise<ToolResult> | ToolResult): Promise<ToolResu
 export const MCP_INSTRUCTIONS = `Reflow Studio: generate images and videos through fal.ai, Kie.ai, and the separate Higgsfield API with a Higgsfield-style workflow.
 Typical flow: models_explore (find a model id and its parameters/media roles) → optionally get_cost → generate_image / generate_video (returns a generation id immediately) → jobs_wait with the ids (long-polls up to 20 s; call again while all_terminal is false) → use the returned URLs. Give users a direct clickable output link; do not assume an external Markdown image embed renders in every MCP client.
 Reference media: pass asset ids from media_import_url / media_upload+media_confirm, or previous generation ids, in medias[{role,value}] — roles come from the model definition. Fal/Kie costs are catalog estimates. Higgsfield uses a numeric account quote when available, otherwise a labeled public estimate; temporary cashback is excluded. Adjustments in responses tell you which parameters were clamped.
-Provider API keys are configured in the web app (Settings → Providers) or environment variables; studio_status shows which providers are usable, the routing preference (cheapest | fal | kie | higgsfield, changeable with set_provider_preference), the storage backend (Cloudflare R2 or Supabase) and this month's spend. Higgsfield API billing is separate from Higgsfield plan credits. If a provider is missing or invalid, tell the user to add the key in Settings → Providers — never ask for keys in chat.`;
+Provider API keys are configured in the web app (Settings → Providers) or environment variables; studio_status shows which providers are usable, the routing preference (cheapest | fal | kie | higgsfield | meta, changeable with set_provider_preference), the storage backend (Cloudflare R2 or Supabase) and this month's spend. Higgsfield API billing is separate from Higgsfield plan credits. If a provider is missing or invalid, tell the user to add the key in Settings → Providers — never ask for keys in chat.`;
 
 const generateShape = {
   model: z.string().describe("Model id from models_explore."),
@@ -63,7 +63,7 @@ const generateShape = {
   count: z.number().int().min(1).max(4).optional().describe("Variants (1-4)."),
   medias: z.array(mediaInputSchema).optional().describe("Reference media: asset ids, generation ids (never raw URLs)."),
   params: z.record(z.string(), z.unknown()).optional().describe("Model-specific parameters from models_explore → parameters."),
-  provider: z.enum(PROVIDER_IDS).optional().describe("Force a provider; default: the routing preference from studio_status (cheapest | fal | kie | higgsfield) with other valid providers as fallback."),
+  provider: z.enum(PROVIDER_IDS).optional().describe("Force a provider; default: the routing preference from studio_status (cheapest | fal | kie | higgsfield | meta) with other valid providers as fallback."),
   get_cost: z.boolean().optional().describe("If true, only return the cost estimate; submit nothing."),
 };
 
@@ -309,7 +309,7 @@ export function registerStudioTools(server: McpServer): void {
     "set_provider_preference",
     {
       title: "Set provider preference",
-      description: "Choose routing: cheapest compares estimated request totals across configured providers; fal, kie or higgsfield prefers that provider first with valid fallbacks.",
+      description: "Choose routing: cheapest compares estimated request totals across configured providers; fal, kie, higgsfield or meta prefers that provider first with valid fallbacks.",
       inputSchema: z.object({ preference: z.enum(PROVIDER_PREFERENCES as [ProviderPreference, ...ProviderPreference[]]) }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },

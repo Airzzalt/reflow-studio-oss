@@ -18,9 +18,11 @@ Every release starts with a **Needs action when updating** section that lists ev
 
 ### Needs action when updating
 
-None yet.
+Apply migration 0009_meta_provider.sql (schema 9) before configuring Meta. For Muse, add a key in Settings > Providers or set META_API_KEY on the server.
 
 ### Added
+
+- Meta Muse Video 2 with mixed references, continuation and private MP4 downloads. Input video estimates reserve the maximum 30 seconds because URL durations are unknown.
 
 - Delete generations and assets, one at a time or in bulk. Library, the create feeds and Assets get a **Select** mode (checkboxes, select all, Escape to leave) with a sticky action bar; every card, the media viewer and the generation detail page get a delete button with a confirmation. Deleting a generation also removes the files it produced from your storage, except files another generation still uses as a reference; running generations are skipped until you cancel them. Costs stay in your usage history.
 - REST: `POST /api/v1/generations/delete` and `POST /api/v1/media/delete` with `{ "ids": [...] }` (1 to 100 ids, scope `generate`), returning `{ deleted, skipped: [{ id, reason }] }`.

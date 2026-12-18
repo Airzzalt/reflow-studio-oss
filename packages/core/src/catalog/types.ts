@@ -19,12 +19,12 @@ export type OutputType = "image" | "video" | "audio" | "3d";
  * one entry here and in `PROVIDER_INFO` (providers/info.ts), plus the DB enum
  * migration.
  */
-export const PROVIDER_IDS = ["fal", "kie", "higgsfield", "mock"] as const;
+export const PROVIDER_IDS = ["fal", "kie", "higgsfield", "meta", "mock"] as const;
 
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 /** Providers that bill real money (everything except the offline mock). */
-export const PAID_PROVIDER_IDS = ["fal", "kie", "higgsfield"] as const satisfies readonly ProviderId[];
+export const PAID_PROVIDER_IDS = ["fal", "kie", "higgsfield", "meta"] as const satisfies readonly ProviderId[];
 
 export type PaidProviderId = (typeof PAID_PROVIDER_IDS)[number];
 
@@ -123,6 +123,8 @@ export interface PriceModifier {
 }
 
 export interface Pricing {
+  /** Reserve up to this many additional seconds for unknown video input durations. */
+  input_video_max_seconds?: number;
   unit: PricingUnit;
   /** Base price in USD per unit (for tiered megapixel pricing: each unit after the first). */
   usd: number;
@@ -182,7 +184,7 @@ export interface InputMappingSpec {
   count?: { field: string; max?: number } | null;
   /**
    * Media roles -> provider fields. A trailing "[]" means an array field; the
-   * first item is used for singular fields. Missing roles are ignored.
+   * first item is used for singular fields. "items[].url" wraps each URL in an object. Missing roles are ignored.
    */
   roles?: Partial<Record<MediaRole, string>>;
   /**

@@ -508,7 +508,7 @@ export class FakeDatabase {
   /** auth.users stand-in. */
   readonly users: FakeAuthUser[] = [];
   /** Value returned by studio_schema_version(); null makes the function "missing" (migrations not applied). */
-  schemaVersion: number | null = 8;
+  schemaVersion: number | null = 9;
   /** Flags returned by studio_reconcile_config(); the *_matches fields are computed from the expectations passed in. */
   reconcileConfig: FakeReconcileState = {
     vault: true,

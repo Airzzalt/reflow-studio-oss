@@ -32,6 +32,7 @@ export interface ProviderInfo {
 export const PROVIDER_INFO: Readonly<Record<ProviderId, ProviderInfo>> = {
   fal: { id: "fal", label: "fal.ai", envVar: "FAL_KEY", keyUrl: "https://fal.ai/dashboard/keys", paid: true, reportsBilledCost: false, estimateSettles: true },
   kie: { id: "kie", label: "Kie.ai", envVar: "KIE_API_KEY", keyUrl: "https://kie.ai/api-key", paid: true, nativeUnit: { unit: "credits", usdPerUnit: KIE_USD_PER_CREDIT }, reportsBilledCost: true, estimateSettles: true },
+  meta: { id: "meta", label: "Meta", envVar: "META_API_KEY", keyUrl: "https://dev.meta.ai/", paid: true, reportsBilledCost: false, estimateSettles: false },
   higgsfield: { id: "higgsfield", label: "Higgsfield API", envVar: "HIGGSFIELD_API_CREDENTIAL", keyUrl: "https://console.higgsfield.ai", paid: true, reportsBilledCost: false, estimateSettles: false },
   mock: { id: "mock", label: "Offline demo (mock)", paid: false, reportsBilledCost: true, estimateSettles: true },
 };

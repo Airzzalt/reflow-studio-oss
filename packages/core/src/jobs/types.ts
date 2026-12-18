@@ -59,6 +59,8 @@ export interface NormalizedRequest {
 }
 
 export interface ProviderOutput {
+  /** Private content fetch, used only in memory by the storage worker. */
+  download?: () => Promise<Response>;
   kind: OutputKind;
   url: string;
   content_type?: string;

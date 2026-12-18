@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   estimateCost,
@@ -618,6 +619,12 @@ export class StudioService {
     let status: JobStatusResult;
     try {
       status = await provider.getStatus(row.provider_ref as unknown as ProviderJobRef, binding);
+      // Private downloads have no public fallback. Retry storage through the
+      // bounded poll loop without ever resubmitting the paid generation.
+      if (status.state === "succeeded" && status.outputs?.some((o) => o.download)) {
+        await this.storeOutputs(row, status.outputs);
+        status = { ...status, outputs: [] };
+      }
     } catch (err) {
       // Transient failures (fal: provider_unavailable / provider_rate_limited on the result
       // fetch) are retried, but only for a bounded number of consecutive polls.
@@ -725,6 +732,33 @@ export class StudioService {
   private async storeOutputs(row: GenerationRow, outputs: ProviderOutput[]): Promise<void> {
     for (const [index, output] of outputs.entries()) {
       const kind = output.kind === "model" || output.kind === "file" ? output.kind : output.kind;
+      if (output.download) {
+        const response = await output.download();
+        if (!response.ok || Number(response.headers.get("content-length")) > MAX_COPY_BYTES) {
+          throw new StudioError("provider_error", "Private download failed or is too large");
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (!bytes.length || bytes.length > MAX_COPY_BYTES) throw new StudioError("provider_error", "Invalid private output size");
+        // Same UUID and storage key on concurrent polls and interrupted writes.
+        const hex = createHash("sha256").update([row.workspace_id, row.id, index].join("/")).digest("hex");
+        const id = [hex.slice(0, 8), hex.slice(8, 12), "8" + hex.slice(13, 16), "a" + hex.slice(17, 20), hex.slice(20, 32)].join("-");
+        const bucket = this.storage.buckets.media;
+        const contentType = output.content_type ?? "application/octet-stream";
+        const path = objectKey(row.workspace_id, id, extensionFor(contentType, output.url), new Date(row.created_at));
+        await this.storage.put(bucket, path, bytes, contentType);
+        const { error: assetError } = await this.db.from("media_assets").upsert({
+          id, workspace_id: row.workspace_id, created_by: row.created_by, kind, origin: "generated",
+          status: "ready", source_job_id: row.id, bucket, object_path: path, content_type: contentType,
+          bytes: bytes.length, width: output.width, height: output.height, duration_seconds: output.duration_seconds,
+          prompt: (row.request as { prompt?: string } | null)?.prompt ?? null, model_id: row.model_id,
+        }, { onConflict: "id" });
+        if (assetError) throw new StudioError("provider_error", assetError.message);
+        const { error } = await this.db.from("generation_outputs").upsert({
+          generation_id: row.id, index, kind, asset_id: id, seed: output.seed ?? null,
+        }, { onConflict: "generation_id,index" });
+        if (error) throw new StudioError("provider_error", error.message);
+        continue;
+      }
       // Claim the output slot first so concurrent webhook/poll workers cannot both create assets for it.
       const { data: claimed } = await this.db
         .from("generation_outputs")

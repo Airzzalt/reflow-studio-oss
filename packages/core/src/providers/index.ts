@@ -1,4 +1,5 @@
 export * from "./types";
+export { MetaProvider } from "./meta";
 export { FalProvider, type FalProviderOptions } from "./fal/index";
 export { KieProvider, type KieProviderOptions, KIE_RATE_LIMIT, KIE_USD_PER_CREDIT, creditsOf, parseResultJson } from "./kie/index";
 export { HiggsfieldProvider, type HiggsfieldProviderOptions } from "./higgsfield/index";

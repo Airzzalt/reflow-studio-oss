@@ -8,7 +8,7 @@ import { isSafeToFallBack, StudioError } from "../util/errors";
 export type RoutingStrategy = "cheapest" | "preferred" | "quality";
 
 /** Default provider order for the "preferred" strategy (Kie is usually the cheapest reseller). */
-export const DEFAULT_PROVIDER_PREFERENCE: readonly ProviderId[] = ["kie", "fal", "higgsfield", "mock"];
+export const DEFAULT_PROVIDER_PREFERENCE: readonly ProviderId[] = ["kie", "fal", "higgsfield", "meta", "mock"];
 
 export interface RouterOptions {
   /** Provider preference order used by the "preferred" strategy and as tie-break. */

@@ -51,7 +51,7 @@ export interface SetupStatusOptions {
   timeoutMs?: number;
 }
 
-const ENV_KEY_VARS = ["FAL_KEY", "KIE_API_KEY", "HIGGSFIELD_API_CREDENTIAL"] as const;
+const ENV_KEY_VARS = ["FAL_KEY", "KIE_API_KEY", "HIGGSFIELD_API_CREDENTIAL", "META_API_KEY"] as const;
 
 /** Error codes meaning "the function does not exist": PostgREST schema cache miss, Postgres undefined_function. */
 export function isMissingFunctionError(error: { code?: string; message?: string } | null | undefined): boolean {
@@ -294,7 +294,7 @@ export async function getSetupStatus(options: SetupStatusOptions = {}): Promise<
         ? `${(views ? usable.map((v) => v.label) : envKeys).join(", ")} ready.${invalid.length ? ` Rejected key: ${invalid.map((v) => v.label).join(", ")}.` : ""}`
         : providerError
           ? `Could not read provider keys (${providerError}).`
-          : "Add a fal.ai or Kie.ai key in Settings, Providers (or set FAL_KEY / KIE_API_KEY).",
+          : "Add a Meta, fal.ai, Kie.ai or Higgsfield API key in Settings, Providers.",
       docsAnchor: "providers",
     });
   }

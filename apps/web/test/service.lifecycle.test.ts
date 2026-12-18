@@ -171,6 +171,27 @@ describe("provider failure", () => {
   });
 });
 
+describe("private provider outputs", () => {
+  it("retries a failed download without exposing a private URL or resubmitting", async () => {
+    const h = createHarness();
+    const { id } = await h.create();
+    const options = { workspaceId: h.workspace.id, refresh: true };
+    const download = vi.fn().mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce(new Response("mp4"));
+    vi.spyOn(h.mock, "getStatus").mockResolvedValue({ state: "succeeded", outputs: [
+      { kind: "video", url: "https://api.meta.ai/v1/videos/test/content", content_type: "video/mp4", download },
+    ] });
+    await h.service.getGeneration(id, options).catch(() => undefined);
+    h.clock.advance(60_000);
+    const view = await h.service.getGeneration(id, options);
+    expect(download).toHaveBeenCalledTimes(2);
+    expect(view.state).toBe("succeeded");
+    expect(view.outputs).toHaveLength(1);
+    expect(view.outputs[0]!.url).toContain("/sign/media/");
+    expect(h.asset(view.outputs[0]!.asset_id!)).toMatchObject({ status: "ready", bytes: 3 });
+    expect(h.fetch.calls).toHaveLength(0);
+  });
+});
+
 describe("inline (data URL) outputs", () => {
   it("decodes SVG data URLs into storage without fetching", async () => {
     const h = createHarness();
